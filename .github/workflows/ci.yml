@@ -17,14 +17,14 @@ jobs:
   # requirements-dev.txt (it was an unpinned `pip install -e ".[dev]"`), src on PYTHONPATH,
   # pytest, then the SAM template lint (cfn-lint is now pinned in the lock too).
   pytest:
-    uses: axxess-triaxis/axxess-workflows/.github/workflows/python-ci.yml@a682b6fdecb6e1a4b90581b9b7222478810ad1b0
+    uses: axxess-triaxis/axxess-workflows/.github/workflows/python-ci.yml@v1.0.0
     with:
       extra-command: cfn-lint template.yaml
 
   # RepoWatch on this repo, report-only (plan step 13). The summary is in the job summary and the
   # full report in the run artifact; a fail-on gate comes later.
   repowatch:
-    uses: axxess-triaxis/axxess-workflows/.github/workflows/repowatch.yml@a682b6fdecb6e1a4b90581b9b7222478810ad1b0
+    uses: axxess-triaxis/axxess-workflows/.github/workflows/repowatch.yml@v1.0.0
     permissions:
       contents: read
       pull-requests: read

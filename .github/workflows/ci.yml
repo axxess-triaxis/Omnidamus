@@ -8,28 +8,27 @@ on:
 permissions:
   contents: read
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install
-        run: pip install -e ".[dev]"
-      - name: Tests
-        run: pytest -q
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
-  template:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Lint SAM template
-        run: |
-          pip install cfn-lint
-          cfn-lint template.yaml
+jobs:
+  # The suite's shared Python CI (plan step 13): hash-locked wheels-only install from
+  # requirements-dev.txt (it was an unpinned `pip install -e ".[dev]"`), src on PYTHONPATH,
+  # pytest, then the SAM template lint (cfn-lint is now pinned in the lock too).
+  pytest:
+    uses: axxess-triaxis/axxess-workflows/.github/workflows/python-ci.yml@a682b6fdecb6e1a4b90581b9b7222478810ad1b0
+    with:
+      extra-command: cfn-lint template.yaml
+
+  # RepoWatch on this repo, report-only (plan step 13). The summary is in the job summary and the
+  # full report in the run artifact; a fail-on gate comes later.
+  repowatch:
+    uses: axxess-triaxis/axxess-workflows/.github/workflows/repowatch.yml@a682b6fdecb6e1a4b90581b9b7222478810ad1b0
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      checks: read
+    with:
+      repos: ${{ github.event.repository.name }}

@@ -25,7 +25,7 @@ cfn-lint template.yaml
 
 ## CI
 
-`ci.yml` calls the shared `axxess-workflows` Python CI (pytest with `PYTHONPATH=src`, plus `cfn-lint template.yaml`) and RepoWatch on pull requests; CodeQL on push.
+`ci.yml` calls the shared `axxess-workflows` Python CI (pytest with `PYTHONPATH=src`, plus `cfn-lint template.yaml`) and RepoWatch on pull requests; `codeql.yml` runs CodeQL.
 
 ## Rules
 

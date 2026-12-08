@@ -18,7 +18,7 @@ Omnidamus is the omnichannel conversational relay agent in the Triaxis stack (SM
 ## Commands
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt   # needs Python 3.12: the lock is compiled for 3.12 (pyproject allows >=3.11)
 PYTHONPATH=src python -m pytest -q
 cfn-lint template.yaml
 ```
@@ -29,7 +29,8 @@ cfn-lint template.yaml
 
 ## Rules
 
-- `requirements-dev.txt` is hash-pinned and compiled from `requirements-dev.in`; edit the `.in` file and recompile.
+- Runtime dependencies go in `[project] dependencies` in `pyproject.toml` (the Lambda image installs only those); dev-only packages go in the `dev` extra; `requirements-dev.in` holds only test-only additions such as `cfn-lint`.
+- `requirements-dev.txt` is hash-pinned and compiled from `pyproject.toml` and `requirements-dev.in` (command in the `.in` file's header); recompile after changing either.
 - Never send real messages from tests; channels are faked.
 - Events published to STILL must follow STILL's versioned envelope; coordinate contract changes with the STILL repo.
 - Ask before deploying (`sam deploy`) or changing `template.yaml` or `infra/`.

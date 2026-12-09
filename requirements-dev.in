@@ -3,4 +3,8 @@
 #   uv pip compile pyproject.toml requirements-dev.in --extra dev --generate-hashes \
 #     --only-binary :all: --python-version 3.12 --python-platform x86_64-manylinux_2_28 \
 #     --exclude-newer <7 days ago> -o requirements-dev.txt
+# Cooldown exception (2026-12-09, founder's call): httpx2 and httpcore2 2.18.0 fix CVE-2026-142230,
+# CVE-2026-132651 and CVE-2026-140868, so they are let through early with
+#   --exclude-newer-package httpx2=2026-12-05 --exclude-newer-package httpcore2=2026-12-05
+# (see the exact commands in the headers of requirements-dev.txt and requirements.txt).
 cfn-lint

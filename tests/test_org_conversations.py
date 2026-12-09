@@ -6,13 +6,13 @@ from __future__ import annotations
 
 import json
 
-import jsonschema
 import pytest
+import still_client
 
-from omnidamus import inbound, service, still_emit
+from omnidamus import inbound, service
 from omnidamus.schema import Channel, InboundMessage, RoutingDecision
 from tests.test_service import NOW, PHONE
-from tests.test_still_publish import BUS, SCHEMA, FakeEvents
+from tests.test_still_publish import BUS, FakeEvents
 
 TRIAXIS_LINE = "+61400000001"
 ORG_A, LINE_A, JOB_A = "11111111-2222-3333-4444-555555555555", "+971500000001", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
@@ -142,7 +142,7 @@ def test_an_opt_out_is_per_organization(store, rec):
 
 
 def test_completion_carries_the_job_and_no_email(store, rec, monkeypatch):
-    monkeypatch.setenv(still_emit.BUS_ENV, BUS)
+    monkeypatch.setenv(still_client.BUS_ENV, BUS)
     events = FakeEvents()
     _start(store, rec, email="cust@example.com")
     assert store.get(f"line:{LINE_A}#{PHONE}").customer_email is None
@@ -150,10 +150,11 @@ def test_completion_carries_the_job_and_no_email(store, rec, monkeypatch):
                            conversation_complete=True,
                            key_facts={"demo_time": "Fri 3pm", "email": "cust@example.com"})
     _handle(store, rec, _sms("Fri 3pm", "sms-9", LINE_A), done,
-            publish=lambda *a, **k: still_emit.emit(*a, client=events, **k))
+            publish=lambda *a, **k: still_client.emit(*a, client=events, **k))
     [entry] = events.entries
-    data = json.loads(entry["Detail"])["data"]
-    jsonschema.validate(data, SCHEMA)
+    envelope = json.loads(entry["Detail"])
+    still_client.validate(envelope)
+    data = envelope["data"]
     assert data["job_id"] == JOB_A and data["organization_id"] == ORG_A
     assert store.find_by_email("cust@example.com") is None, \
         "an email given in an organization's chat never routes inbound email to it"

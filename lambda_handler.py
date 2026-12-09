@@ -14,6 +14,9 @@ either:
 3. POST /start on the Function URL (2026-11-20, off unless StartApiKeySecretArn is set):
    AXXESS's "Message with agent" opens a conversation for an organization. It needs the
    x-api-key header to match the secret, and only organization starts are accepted.
+
+At cold start a staging function refuses the production STILL bus (omnidamus.stage). Secrets
+are read with the suite kit's axxess_suite.secrets.
 """
 
 from __future__ import annotations
@@ -24,10 +27,13 @@ import json
 import logging
 import os
 
+from axxess_suite.secrets import load_secret
+
 from omnidamus import inbound, service, sns_verify
 from omnidamus.redact import error_outline
 from omnidamus.schema import Channel, InvalidRequest
 from omnidamus.service import StartRefused
+from omnidamus.stage import check_staging_config
 from omnidamus.state import ConversationStore
 
 logging.getLogger().setLevel(logging.INFO)
@@ -35,6 +41,8 @@ logging.getLogger().setLevel(logging.INFO)
 # reaches the log through HandlerError.
 logging.getLogger("strands").setLevel(logging.CRITICAL)
 log = logging.getLogger(__name__)
+
+check_staging_config()
 
 _store: ConversationStore | None = None
 
@@ -89,9 +97,7 @@ def _start_api_key() -> str | None:
         arn = os.environ.get("OMNIDAMUS_START_API_KEY_SECRET_ARN", "").strip()
         if not arn:
             return None
-        import boto3
-
-        _start_key = boto3.client("secretsmanager").get_secret_value(SecretId=arn)["SecretString"].strip()
+        _start_key = load_secret(arn).strip()
     return _start_key if len(_start_key) >= 32 else None
 
 

@@ -2,7 +2,7 @@
 name = "omnidamus"
 version = "0.1.0"
 description = "Omnichannel conversational relay agent for the AWS CDS Agentic AI Partner Hackathon"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "boto3>=1.35",
     "strands-agents",
@@ -11,6 +11,10 @@ dependencies = [
     "pydantic>=2.7",
     "python-dotenv>=1.0",
     "cryptography>=42",
+    # The suite's contract and kit (plan step 17), pinned to their GitHub Release wheels: pip cannot
+    # hash a git install, and the Lambda base image has no git. requirements-dev.txt holds the hashes.
+    "still-client @ https://github.com/axxess-triaxis/STILL/releases/download/still-client-v1.0.0/still_client-1.0.0-py3-none-any.whl",
+    "axxess-suite[models] @ https://github.com/axxess-triaxis/axxess-suite/releases/download/v0.6.0/axxess_suite-0.6.0-py3-none-any.whl",
 ]
 
 [project.optional-dependencies]

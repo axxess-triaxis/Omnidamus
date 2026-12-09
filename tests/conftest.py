@@ -7,6 +7,12 @@ from moto import mock_aws
 TABLE = "omnidamus-conversations-test"
 
 
+@pytest.fixture(autouse=True)
+def no_stage(monkeypatch):
+    """Tests start with no stage set (development), whatever the shell running them has."""
+    monkeypatch.delenv("AXXESS_SUITE_STAGE", raising=False)
+
+
 @pytest.fixture
 def aws_env(monkeypatch):
     for key, value in {

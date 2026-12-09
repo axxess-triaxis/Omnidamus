@@ -31,6 +31,7 @@ cfn-lint template.yaml
 
 - Runtime dependencies go in `[project] dependencies` in `pyproject.toml` (the Lambda image installs only those); dev-only packages go in the `dev` extra; `requirements-dev.in` holds only test-only additions such as `cfn-lint`.
 - `requirements-dev.txt` is hash-pinned and compiled from `pyproject.toml` and `requirements-dev.in` (command in the `.in` file's header); recompile after changing either.
+- `requirements.txt` is the runtime lock the Lambda image installs (`Dockerfile`, `--require-hashes`, wheels only); recompile it with the command in its header whenever `pyproject.toml` changes. `tests/test_locks.py` checks that its pins match `requirements-dev.txt`.
 - Never send real messages from tests; channels are faked.
 - Events published to STILL must follow STILL's versioned envelope; coordinate contract changes with the STILL repo.
 - Ask before deploying (`sam deploy`) or changing `template.yaml` or `infra/`.

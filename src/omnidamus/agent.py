@@ -7,6 +7,8 @@ the model's reply into `RoutingDecision`, so `router.py` never has to parse pros
 
 from __future__ import annotations
 
+import os
+
 from axxess_suite.models import build_model
 from strands import Agent
 from strands.models import Model
@@ -58,9 +60,16 @@ Be concrete: pull real details out of the message rather than describing it in t
 
 def get_model() -> Model:
     """Bedrock only, from the suite kit (plan step 17). Same as before: BEDROCK_REGION, else
-    us-east-1; OMNIDAMUS_BEDROCK_MODEL_ID (BEDROCK_MODEL_ID wins if both are set), else the
-    kit's default, global.anthropic.claude-sonnet-4-6; temperature 0.2; AWS_PROFILE if set."""
-    return build_model(bedrock_region="us-east-1", bedrock_only=True)
+    us-east-1; OMNIDAMUS_BEDROCK_MODEL_ID, else the kit's default,
+    global.anthropic.claude-sonnet-4-6; temperature 0.2; AWS_PROFILE if set.
+
+    The kit also reads BEDROCK_MODEL_ID and prefers it; Omnidamus never read that name, so
+    OMNIDAMUS_BEDROCK_MODEL_ID is applied last and still wins when both are set."""
+    model = build_model(bedrock_region="us-east-1", bedrock_only=True)
+    model_id = os.environ.get("OMNIDAMUS_BEDROCK_MODEL_ID", "").strip()
+    if model_id:
+        model.update_config(model_id=model_id)
+    return model
 
 
 def build_agent() -> Agent:

@@ -108,3 +108,10 @@ def test_the_model_settings_are_read_as_before(offline_aws, monkeypatch):
     model = agent.get_model()
     assert model.get_config()["model_id"] == "us.amazon.nova-lite-v1:0"
     assert model.client.meta.region_name == "ap-southeast-2"
+
+
+def test_the_omnidamus_model_id_still_wins_over_the_suite_name(offline_aws, monkeypatch):
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "us.amazon.nova-lite-v1:0")
+    assert agent.get_model().get_config()["model_id"] == "us.amazon.nova-lite-v1:0"
+    monkeypatch.setenv("OMNIDAMUS_BEDROCK_MODEL_ID", "apac.amazon.nova-pro-v1:0")
+    assert agent.get_model().get_config()["model_id"] == "apac.amazon.nova-pro-v1:0"

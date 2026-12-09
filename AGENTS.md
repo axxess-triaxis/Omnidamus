@@ -18,7 +18,7 @@ Omnidamus is the omnichannel conversational relay agent in the Triaxis stack (SM
 ## Commands
 
 ```bash
-pip install -r requirements-dev.txt   # needs Python 3.12: the lock is compiled for 3.12 (pyproject allows >=3.11)
+pip install -r requirements-dev.txt   # needs Python 3.12 (pyproject, the lock and the Lambda image)
 PYTHONPATH=src python -m pytest -q
 cfn-lint template.yaml
 ```

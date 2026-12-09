@@ -18,6 +18,8 @@ import os
 import urllib.error
 import urllib.request
 
+from axxess_suite.secrets import load_secret
+
 log = logging.getLogger(__name__)
 
 URL_ENV = "AXXESS_MCP_URL"
@@ -36,9 +38,7 @@ def enabled() -> bool:
 
 def _secret(arn: str) -> str:
     if arn not in _secrets:
-        import boto3
-
-        _secrets[arn] = boto3.client("secretsmanager").get_secret_value(SecretId=arn)["SecretString"].strip()
+        _secrets[arn] = load_secret(arn).strip()
     return _secrets[arn]
 
 

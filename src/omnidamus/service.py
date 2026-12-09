@@ -23,7 +23,8 @@ cannot enforce on its own and does the sending:
   (redact.py). Unhandled errors are masked in lambda_handler.py.
 - A completed conversation is published to STILL, the Triaxis cross-product event
   bus, as triaxis.omnidamus conversation.completed.v1 (a no-op unless
-  STILL_EVENT_BUS_ARN is set; never blocks the reply or the save).
+  STILL_EVENT_BUS_ARN is set; never blocks the reply or the save). The producer helper
+  and schema come from the still-client package.
 - Organizations (2026-11-20): a conversation AXXESS starts for an organization sends
   from that organization's own number, is keyed by that number plus the customer's
   phone (state.conversation_key), and carries the AXXESS job id to STILL. It never
@@ -40,7 +41,9 @@ import re
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
-from . import axxess_context, router, still_emit
+import still_client
+
+from . import axxess_context, router
 from .channels import ses_email, whatsapp_social
 from .redact import message_ref, redact
 from .schema import Channel, InboundMessage, InvalidRequest, RoutingDecision
@@ -213,7 +216,7 @@ def handle_inbound(
     send_email: EmailFn = ses_email.send_email,
     send_template: TemplateFn = whatsapp_social.send_template_message,
     now: datetime | None = None,
-    publish: PublishFn = still_emit.emit,
+    publish: PublishFn = still_client.emit,
 ) -> dict:
     now = now or _now()
     conversation_id = _resolve_conversation(message, store)

@@ -253,6 +253,10 @@ Resources:
           AXXESS_MCP_URL: !If [ReadAxxess, !Ref AxxessMcpUrl, ""]
           AXXESS_API_KEY_SECRET_ARN: !If [ReadAxxess, !Ref AxxessApiKeySecretArn, ""]
           AXXESS_BYPASS_SECRET_ARN: !If [AxxessBypass, !Ref AxxessBypassSecretArn, ""]
+          # The suite's stage switch (omnidamus.stage): staging captures every outbound message
+          # and refuses the production STILL bus at cold start. OMNIDAMUS_OUTBOUND_MODE is the old
+          # switch, kept for one release.
+          AXXESS_SUITE_STAGE: !If [IsProd, production, staging]
           OMNIDAMUS_OUTBOUND_MODE: !If [IsProd, !Ref AWS::NoValue, capture]
           OMNIDAMUS_START_API_KEY_SECRET_ARN: !Ref StartApiKeySecretArn
           OMNIDAMUS_TENANT0_LINES: !Ref Tenant0Lines

@@ -1,17 +1,19 @@
-"""Staging outbound capture: when OMNIDAMUS_OUTBOUND_MODE is "capture", channels
-record that a message would have gone out instead of sending it, so an end-to-end
-test can run the whole conversation without reaching a real phone or inbox.
+"""Staging outbound capture: on staging (AXXESS_SUITE_STAGE=staging, or the old
+OMNIDAMUS_OUTBOUND_MODE=capture), channels record that a message would have gone out
+instead of sending it, so an end-to-end test can run the whole conversation without
+reaching a real phone or inbox.
 
-Only the staging stack sets this variable (template.yaml). Addresses and message
-text are not logged.
+Only the staging stack sets these (template.yaml; see omnidamus.stage). Addresses and
+message text are not logged.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import os
 import uuid
+
+from omnidamus.stage import capture_outbound
 
 log = logging.getLogger(__name__)
 
@@ -19,7 +21,7 @@ MESSAGE_ID_PREFIX = "captured-"
 
 
 def enabled() -> bool:
-    return os.environ.get("OMNIDAMUS_OUTBOUND_MODE") == "capture"
+    return capture_outbound()
 
 
 def record(channel: str) -> str:

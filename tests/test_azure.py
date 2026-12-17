@@ -115,3 +115,13 @@ def test_the_azure_image_runs_the_versions_the_lambda_runs():
     shared, azure = pins("requirements.txt"), pins("azure/requirements.txt")
     assert "azure-identity" in azure and "azure-identity" not in shared
     assert {k: azure.get(k) for k in shared} == shared
+
+
+def test_the_model_account_accepts_only_the_apps_subnet_and_no_keys():
+    template = (ROOT / "azure" / "main.bicep").read_text(encoding="utf-8")
+    account = template.split("resource openAi ")[1].split("\nresource ")[0]
+    assert "defaultAction: 'Deny'" in account and "ipRules: []" in account and "bypass: 'None'" in account
+    assert "virtualNetworkRules: [ { id: network::apps.id } ]" in account
+    assert "disableLocalAuth: true" in account
+    assert "infrastructureSubnetId: network::apps.id" in template
+    assert "{ service: 'Microsoft.CognitiveServices' }" in template

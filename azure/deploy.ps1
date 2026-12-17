@@ -1,6 +1,6 @@
 # Deploys Omnidamus to Azure. Shows every change first and asks before creating anything.
 #   az login
-#   ./azure/deploy.ps1 -ImageTag <commit sha> -AlertEmail you@example.com -MonthlyBudget 10
+#   ./azure/deploy.ps1 -ImageTag <commit sha> -AlertEmail you@example.com -MonthlyBudget 35
 # Remove everything again: ./azure/deploy.ps1 -Destroy
 [CmdletBinding()]
 param(
@@ -44,7 +44,7 @@ $role = Invoke-Az role definition list --name 'Cognitive Services OpenAI User' -
 if ($role -ne $RoleId) { throw "The role ID in main.bicep is wrong: Azure says $role" }
 
 Confirm-Step "Register the resource providers, create resource group $ResourceGroup in $Location and an Entra app registration (all free)?"
-foreach ($ns in 'Microsoft.App', 'Microsoft.OperationalInsights', 'Microsoft.CognitiveServices', 'Microsoft.ManagedIdentity', 'Microsoft.Consumption') {
+foreach ($ns in 'Microsoft.App', 'Microsoft.Network', 'Microsoft.OperationalInsights', 'Microsoft.CognitiveServices', 'Microsoft.ManagedIdentity', 'Microsoft.Consumption') {
   Invoke-Az provider register --namespace $ns --wait | Out-Null
 }
 Invoke-Az group create -n $ResourceGroup -l $Location --tags project=omnidamus | Out-Null
@@ -80,7 +80,7 @@ $params = @("image=ghcr.io/axxess-triaxis/omnidamus-azure:$ImageTag", "location=
   "allowedPrincipalIds=[`"$me`"]", "alertEmail=$AlertEmail", "monthlyBudget=$MonthlyBudget")
 $template = Join-Path $PSScriptRoot 'main.bicep'
 Invoke-Az deployment group what-if -g $ResourceGroup -f $template -p @params
-Confirm-Step 'Create the resources above? Model calls and logs are billed by use.'
+Confirm-Step 'Create the resources above? The network costs about US$0.035 an hour (US$25 a month) until removed, plus model calls and logs.'
 $url = Invoke-Az deployment group create -g $ResourceGroup -n omnidamus -f $template -p @params --query properties.outputs.url.value -o tsv
 
 Write-Host "Deployed: $url"

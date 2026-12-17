@@ -9,7 +9,7 @@ does not send messages or store conversations: the AWS Lambda remains the only c
 flowchart LR
   Caller -- Entra ID token --> Auth[Container Apps sign-in]
   Auth --> App[Omnidamus container]
-  App -- managed identity --> Model[Azure OpenAI]
+  App -- managed identity, private subnet only --> Model[Azure OpenAI]
   App --> Logs[Log Analytics]
 ```
 
@@ -26,7 +26,10 @@ flowchart LR
 | Logs | CloudWatch | Log Analytics, 30 days, 1 GB a day cap |
 | Conversation store | DynamoDB | Not built |
 
-There are no API keys: key sign-in is switched off on the Azure OpenAI account.
+There are no API keys: key sign-in is switched off on the Azure OpenAI account. The account also refuses every network
+except the app's subnet, through a service endpoint. Its `publicNetworkAccess` stays `Enabled` because that is the
+setting for "selected networks"; the default rule is deny. Scanners may still flag it. The Azure portal's playground and
+calls from a laptop are refused too.
 
 ## Deploy
 
@@ -35,15 +38,21 @@ There are no API keys: key sign-in is switched off on the Azure OpenAI account.
 3. Run `az login`, then:
 
 ```powershell
-./azure/deploy.ps1 -ImageTag <commit sha> -AlertEmail <you> -MonthlyBudget 10
+./azure/deploy.ps1 -ImageTag <commit sha> -AlertEmail <you> -MonthlyBudget 35
 ```
 
 The script shows every change and waits for `yes`, then runs `azure/smoke.ps1`.
 
 ## Cost
 
-Compute is free at zero replicas, and Container Apps includes a monthly free grant. Model calls and logs are billed by
-use. Model capacity is limited to 10,000 tokens a minute. The budget sends an email; it does **not** stop spending.
+| Item | When it is charged | Price |
+|---|---|---|
+| Load balancer and two public IPs, needed by the private network | Always, even when idle | About US$0.035 an hour: US$0.84 a day, US$25 a month |
+| App compute | Only while handling requests | Free monthly grant, then by the second |
+| Model calls and logs | By use | Model capped at 10,000 tokens a minute, logs at 1 GB a day |
+
+List prices from Azure's retail price feed, 17 December 2026. To keep the cost near zero, deploy for a demo and remove
+it afterwards. The budget sends an email; it does **not** stop spending.
 
 ## Remove
 
@@ -54,4 +63,5 @@ use. Model capacity is limited to 10,000 tokens a minute. The budget sends an em
 ## Not verified yet
 
 - The deployment itself, the Entra ID sign-in rules and the model's structured output on Azure
+- The service endpoint on the Container Apps subnet: Microsoft's pages describe each part, not this combination
 - Availability of every resource type in `southindia`, and the model quota on a new subscription

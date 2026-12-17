@@ -1,5 +1,6 @@
 // Omnidamus's routing agent on Azure Container Apps, calling Azure OpenAI with a managed identity.
 // Holds no keys: the app signs in to the model with Entra ID, and callers sign in with Entra ID.
+// The model account refuses every network except the app's own subnet.
 
 targetScope = 'resourceGroup'
 
@@ -60,16 +61,48 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
+resource network 'Microsoft.Network/virtualNetworks@2024-05-01' = {
+  name: 'vnet-${name}'
+  location: location
+  tags: tags
+  properties: {
+    addressSpace: { addressPrefixes: [ '10.20.0.0/24' ] }
+    subnets: [
+      {
+        name: 'apps'
+        properties: {
+          addressPrefix: '10.20.0.0/27' // the smallest a workload profiles environment accepts
+          delegations: [
+            { name: 'container-apps', properties: { serviceName: 'Microsoft.App/environments' } }
+          ]
+          serviceEndpoints: [ { service: 'Microsoft.CognitiveServices' } ]
+        }
+      }
+    ]
+  }
+
+  resource apps 'subnets' existing = { name: 'apps' }
+}
+
 resource openAi 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
   name: 'oai-${name}-${suffix}'
   location: location
   tags: tags
   kind: 'OpenAI'
   sku: { name: 'S0' }
+  identity: { type: 'SystemAssigned' } // holds no role; the account itself calls nothing
   properties: {
     customSubDomainName: 'oai-${name}-${suffix}'
     disableLocalAuth: true // no API keys
+    // 'Enabled' is the setting for "selected networks": the rules below then deny everything but
+    // the app's subnet. 'Disabled' would need a private endpoint, which costs more.
     publicNetworkAccess: 'Enabled'
+    networkAcls: {
+      defaultAction: 'Deny'
+      bypass: 'None'
+      ipRules: []
+      virtualNetworkRules: [ { id: network::apps.id } ]
+    }
   }
 }
 
@@ -98,6 +131,8 @@ resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   location: location
   tags: tags
   properties: {
+    vnetConfiguration: { infrastructureSubnetId: network::apps.id, internal: false }
+    workloadProfiles: [ { name: 'Consumption', workloadProfileType: 'Consumption' } ]
     appLogsConfiguration: {
       destination: 'log-analytics'
       logAnalyticsConfiguration: {
@@ -118,6 +153,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
   }
   properties: {
     managedEnvironmentId: environment.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       ingress: { external: true, targetPort: 8080, transport: 'auto', allowInsecure: false }

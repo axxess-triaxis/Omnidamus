@@ -1,0 +1,5 @@
+# The Azure image's extra dependency, on top of pyproject.toml. Regenerate azure/requirements.txt with:
+#   uv pip compile pyproject.toml azure/requirements.in -c requirements.txt --generate-hashes \
+#     --only-binary :all: --python-version 3.12 --python-platform x86_64-manylinux_2_28 \
+#     --exclude-newer 2026-12-10 -o azure/requirements.txt
+azure-identity

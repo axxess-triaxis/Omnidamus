@@ -11,6 +11,7 @@ Omnidamus is the omnichannel conversational relay agent in the Triaxis stack (SM
 - `src/omnidamus/`: agent, router, channels, inbound handling, AXXESS context, service layer
 - `lambda_handler.py`, `template.yaml`: AWS Lambda entry point and SAM template
 - `infra/reply-dns.yaml`: reply-domain DNS
+- `azure/`: Azure Container Apps build of the routing agent (Bicep, image, deploy and smoke scripts); see `docs/AZURE.md`. Not deployed yet
 - `scripts/`: `connect_inbound.py`, `start_conversation.py` operational helpers
 - `tests/`: pytest suites with `fixtures/` and `conftest.py`
 - `docs/`: `ARCHITECTURE.md`, `LIVE_VERIFICATION.md`, `SUBMISSION.md`

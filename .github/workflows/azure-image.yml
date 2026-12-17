@@ -1,0 +1,60 @@
+name: Azure image
+
+# Checks the Azure build on every pull request that touches it, and publishes the image only when
+# someone runs the workflow by hand. It never deploys: azure/deploy.ps1 does, from a person's machine.
+on:
+  pull_request:
+    paths: [azure/**, src/omnidamus/**, tests/test_azure.py, .github/workflows/azure-image.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/axxess-triaxis/omnidamus-azure
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile the Bicep template
+        run: az bicep build --file azure/main.bicep --stdout > /dev/null
+      - name: Build the image
+        run: docker build -f azure/Dockerfile -t omnidamus-azure .
+      - name: Health is open and an unsigned decision is refused
+        run: |
+          docker run -d --name app -p 8080:8080 omnidamus-azure
+          curl --fail --silent --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -H 'content-type: application/json' \
+            -d '{"conversation_id":"c","channel":"whatsapp","from_address":"+15550001111","body":"hi"}' \
+            http://localhost:8080/decide)
+          test "$code" = 401
+      - name: Container log
+        if: failure()
+        run: docker logs app
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push, tagged with the commit
+        run: |
+          docker build -f azure/Dockerfile -t "$IMAGE:$GITHUB_SHA" .
+          docker push "$IMAGE:$GITHUB_SHA"
+          echo "Image: \`$IMAGE:$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"

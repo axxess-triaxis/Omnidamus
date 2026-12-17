@@ -64,7 +64,13 @@ def get_model() -> Model:
     global.anthropic.claude-sonnet-4-6; temperature 0.2; AWS_PROFILE if set.
 
     The kit also reads BEDROCK_MODEL_ID and prefers it; Omnidamus never read that name, so
-    OMNIDAMUS_BEDROCK_MODEL_ID is applied last and still wins when both are set."""
+    OMNIDAMUS_BEDROCK_MODEL_ID is applied last and still wins when both are set.
+
+    OMNIDAMUS_MODEL_PROVIDER=azure, set only in the Azure image, uses Azure OpenAI instead."""
+    if os.environ.get("OMNIDAMUS_MODEL_PROVIDER", "").strip() == "azure":
+        from .azure_model import build_azure_model
+
+        return build_azure_model()
     model = build_model(bedrock_region="us-east-1", bedrock_only=True)
     model_id = os.environ.get("OMNIDAMUS_BEDROCK_MODEL_ID", "").strip()
     if model_id:
